@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- Security rules for the browser: run only the one script below, load nothing from other sites, send nothing anywhere.
      Wording can be edited freely. If the script at the bottom changes, its sha256 value here has to be updated too. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-qeDJiMzaiFJsQtdyBGh/knUrOlXZDbIlBqnVu6C7VA0='; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-uiaz719NRI+WjFbEokvOP1BgxzdbZ91VCQIsit2YXUA='; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>New Braunfels PC Help: free computer repair for older adults and people with disabilities</title>
@@ -120,6 +120,7 @@ h1 {
 
 /* Tear-off tabs along the bottom edge */
 .tabs {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(clamp(56px, 7vw, 96px), 1fr));
   grid-template-rows: 190px;
@@ -154,6 +155,41 @@ h1 {
   background: var(--paper);
   clip-path: polygon(0 0, 100% 0, 100% 45%, 88% 70%, 76% 48%, 61% 88%, 47% 55%, 34% 100%, 20% 62%, 9% 80%, 0 50%);
 }
+
+/* A tab on its way down after someone tears it off */
+.tab.fall {
+  position: absolute;
+  top: 0;
+  height: 190px;
+  pointer-events: none;
+  animation: fall .6s cubic-bezier(.5, 0, .9, .6) forwards;
+}
+@keyframes fall {
+  20% { transform: rotate(5deg) translateY(5px); }
+  100% { transform: rotate(16deg) translateY(230px); }
+}
+
+/* Message shown on computers, where a phone link can't place a call */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 28px;
+  z-index: 6;
+  width: max-content;
+  max-width: calc(100% - 2rem);
+  padding: .8rem 1.3rem;
+  background: var(--ink);
+  color: var(--paper);
+  border: 3px solid var(--paper);
+  border-radius: 6px;
+  font-weight: 700;
+  font-size: 1.1rem;
+  line-height: 1.35;
+  text-align: center;
+  visibility: hidden;
+  transform: translate(-50%, 140%);
+}
+.toast.on { visibility: visible; transform: translate(-50%, 0); }
 
 /* Sections */
 .sec { padding-block: 3.2rem; }
@@ -242,6 +278,7 @@ h2 {
   .tab { transition: transform .18s ease-out; }
   a.tab:hover { transform: rotate(3deg) translateY(3px); position: relative; z-index: 1; }
   .callbar { transition: transform .2s ease-out, visibility .2s; }
+  .toast { transition: transform .22s ease-out, visibility .22s; }
 }
 
 /* Printing gives a one-page flyer with real tear-off numbers */
@@ -249,7 +286,7 @@ h2 {
   @page { size: letter; margin: 0; }
   html, html.big { font-size: 17pt; }
   body { background: #fff; }
-  .bar button, .sec, .scam, .contact, .callbar { display: none !important; }
+  .bar button, .sec, .scam, .contact, .callbar, .toast { display: none !important; }
   .flyer { display: flex; flex-direction: column; height: 10.95in; background: #fff; overflow: hidden; }
   .wrap { width: 7.4in; }
   .bar { padding-block: .55in 0; }
@@ -377,6 +414,7 @@ h2 {
   </div>
 </footer>
 
+<div class="toast" id="toast" role="status"></div>
 <div class="callbar"><a href="tel:+18303214876">Call (830) 321-4876</a></div>
 
 <script>
@@ -398,6 +436,65 @@ h2 {
 
   document.getElementById('share').hidden = false;
   document.getElementById('print').addEventListener('click', function () { window.print(); });
+
+  // On a computer a phone link usually does nothing, so copy the number and say so.
+  // On a phone the link opens the dialer as normal.
+  var NUMBER = '(830) 321-4876';
+  var can = function (q) { return !!window.matchMedia && matchMedia(q).matches; };
+  var computer = can('(hover: hover) and (pointer: fine)');
+  var toast = document.getElementById('toast');
+  var row = document.querySelector('.tabs');
+  var fresh = row.cloneNode(true);
+  var timer;
+
+  function say(text) {
+    // Sit just above the tabs when they're on screen, so the torn one stays visible
+    var top = row.getBoundingClientRect().top, h = window.innerHeight;
+    toast.style.bottom = (top > 160 && top < h ? h - top + 14 : 28) + 'px';
+    toast.textContent = text;
+    toast.classList.add('on');
+    clearTimeout(timer);
+    timer = setTimeout(function () { toast.classList.remove('on'); }, 8000);
+  }
+  function copyNumber() {
+    var plain = 'Call or text ' + NUMBER + ' from your phone.';
+    if (!navigator.clipboard) { say(plain); return; }
+    navigator.clipboard.writeText(NUMBER).then(
+      function () { say('Number copied. ' + plain); },
+      function () { say(plain); }
+    );
+  }
+  function restock() {
+    var next = fresh.cloneNode(true);
+    row.parentNode.replaceChild(next, row);
+    row = next;
+  }
+  function tear(tab) {
+    var stub = document.createElement('span');
+    stub.className = 'tab torn';
+    if (!can('(prefers-reduced-motion: reduce)')) {
+      var fall = tab.cloneNode(true);
+      fall.removeAttribute('href');
+      fall.className = 'tab fall';
+      fall.style.left = tab.offsetLeft + 'px';
+      fall.style.width = tab.offsetWidth + 'px';
+      fall.addEventListener('animationend', function () { fall.remove(); });
+      row.appendChild(fall);
+    }
+    row.replaceChild(stub, tab);
+    var left = Array.prototype.some.call(row.querySelectorAll('a.tab[href]'), function (t) { return t.offsetHeight > 20; });
+    if (!left) setTimeout(restock, 1200);
+  }
+  document.addEventListener('click', function (e) {
+    var link = e.target.closest ? e.target.closest('a[href^="tel:"]') : null;
+    if (!link) return;
+    if (link.classList.contains('tab')) {
+      if (computer) { e.preventDefault(); tear(link); }
+      else setTimeout(function () { if (link.parentNode === row) tear(link); }, 80);
+    }
+    if (computer) copyNumber();
+  });
+  window.addEventListener('beforeprint', restock);
 
   // Hide the phone call button while the big number is already on screen
   if ('IntersectionObserver' in window) {
