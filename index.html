@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- Security rules for the browser: run only the one script below, load nothing from other sites, send nothing anywhere.
      Wording can be edited freely. If the script at the bottom changes, its sha256 value here has to be updated too. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-uiaz719NRI+WjFbEokvOP1BgxzdbZ91VCQIsit2YXUA='; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-pFbP3gwFDitT5/g5rqgSlUnUsrfmV5mzKBNT9Zx9/5s='; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>New Braunfels PC Help: free computer checkups and repair for seniors and people with disabilities</title>
@@ -419,6 +419,17 @@ h2 {
 
 <script>
 (function () {
+  // If another site loads this page inside its own, show only a link to the real page
+  if (window.top !== window.self) {
+    var real = document.createElement('a');
+    real.href = 'https://newbraunfelspchelp.github.io/';
+    real.target = '_top';
+    real.textContent = 'Go to the real New Braunfels PC Help page';
+    real.style.cssText = 'display:block;padding:2rem;font-weight:800;font-size:1.5rem';
+    document.body.replaceChildren(real);
+    return;
+  }
+
   var root = document.documentElement;
   var size = document.getElementById('size');
   var bar = document.querySelector('.callbar');
